@@ -691,7 +691,26 @@
     return e;
   }
 
+  // Browser tab title doubles as a turn indicator: "Din tur!" when it's
+  // my move, "Väntar på <namn>" when I'm waiting for the other player.
+  const DEFAULT_TITLE = document.title;
+  function updateTitle(){
+    let title = DEFAULT_TITLE;
+    if (role && state && state.game && !state.matchOver && !state.game.gameOver){
+      const g = state.game;
+      if (g.turn === null){
+        const o = g.opening || { daniel: null, lina: null };
+        const bothRolled = o.daniel !== null && o.lina !== null; // tie, about to reroll
+        title = (o[role] === null || bothRolled) ? "Din tur!" : "Väntar på " + PLAYERS[OPP[role]];
+      } else {
+        title = g.turn === role ? "Din tur!" : "Väntar på " + PLAYERS[g.turn];
+      }
+    }
+    if (document.title !== title) document.title = title;
+  }
+
   function render(){
+    updateTitle();
     app.innerHTML = "";
 
     if (dbAvailable === false){
