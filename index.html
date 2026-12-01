@@ -203,6 +203,14 @@
   .opening-title{ font-weight:700; font-size:0.8rem; text-align:center; }
   .opening-row{ display:flex; gap:16px; justify-content:center; }
   .opening-side{ display:flex; flex-direction:column; align-items:center; gap:5px; }
+  /* While a bear-off is available, the whole page around the board is the
+     target: outline the viewport, and use cursor:pointer so iOS Safari
+     delivers taps on empty areas as click events. */
+  body.bearoff-ready{ cursor: pointer; }
+  body.bearoff-ready::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:40;
+    box-shadow: inset 0 0 0 4px var(--accent2);
+  }
   .die.black{ background:#161616; color:#ffffff; border-color: var(--line); }
   .die.placeholder{ opacity:.35; }
   @keyframes dieRoll{
@@ -446,6 +454,10 @@
   // fresh roll animates once but unrelated re-renders (e.g. selecting a
   // checker) don't replay it.
   let animState = { normalKey: null, openingDaniel: null, openingLina: null };
+  // Set by buildBoardEl when the selected checker can bear off: a click
+  // anywhere outside the board then performs the bear-off, so you don't
+  // have to aim for the narrow OFF strip. Reset on every render.
+  let bearOffAction = null;
 
   const app = document.getElementById("app");
 
@@ -711,6 +723,8 @@
 
   function render(){
     updateTitle();
+    bearOffAction = null;
+    document.body.classList.remove("bearoff-ready");
     app.innerHTML = "";
 
     if (dbAvailable === false){
@@ -746,6 +760,7 @@
     }
 
     renderGame();
+    document.body.classList.toggle("bearoff-ready", !!bearOffAction);
     maybeAutoSkipClosedOut();
     maybeResolveTie();
   }
@@ -1005,7 +1020,9 @@
       statusText = myTurn ? "You have a checker on the bar — enter it first." : "";
       attn = myTurn;
     } else if (myTurn){
-      statusText = selected ? "Choose a destination." : "Choose a checker to move.";
+      statusText = selected
+        ? (bearOffAction ? "Choose a destination — or tap outside the board to bear off." : "Choose a destination.")
+        : "Choose a checker to move.";
     }
     app.appendChild(el("div", {class:"status-line" + (attn ? " attn" : ""), text: statusText}));
 
@@ -1151,10 +1168,11 @@
         zone.style.cursor = "pointer";
         zone.style.boxShadow = "inset 0 0 0 2px var(--accent2)";
         zone.appendChild(el("div", {text:"⬇", style:"font-size:1.2rem;text-align:center;color:var(--accent2);"}));
-        zone.addEventListener("click", ()=>{
-          const die = selectableDestinations["off"];
-          doMove(selected.type==="bar" ? "bar" : selected.idx, die, "off");
-        });
+        const offSource = selected.type === "bar" ? "bar" : selected.idx;
+        const offDie = selectableDestinations["off"];
+        const bearOff = ()=>{ doMove(offSource, offDie, "off"); };
+        zone.addEventListener("click", bearOff);
+        bearOffAction = bearOff;
       }
     }
 
@@ -1431,6 +1449,16 @@
 
     render();
   }
+
+  // Bear off by clicking the empty area around the board (saves aiming at
+  // the narrow OFF strip). Ignores the board itself, buttons and dialogs.
+  document.addEventListener("click", (e)=>{
+    if (!bearOffAction) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest(".board-outer, button, a, input, .settings-pop")) return;
+    bearOffAction();
+  });
 
   boot();
 })();
