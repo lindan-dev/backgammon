@@ -1021,7 +1021,7 @@
       attn = myTurn;
     } else if (myTurn){
       statusText = selected
-        ? (bearOffAction ? "Choose a destination — or tap outside the board to bear off." : "Choose a destination.")
+        ? (bearOffAction ? "Choose a destination — or tap the OFF area / outside the board to bear off." : "Choose a destination.")
         : "Choose a checker to move.";
     }
     app.appendChild(el("div", {class:"status-line" + (attn ? " attn" : ""), text: statusText}));
@@ -1165,15 +1165,17 @@
     // handle bear-off click zones
     if (canAct && selected){
       if (selectableDestinations.hasOwnProperty("off")){
-        const zone = role === "daniel" ? offLeftBottom : offRightBottom;
-        zone.classList.add("off-col");
-        zone.style.cursor = "pointer";
-        zone.style.boxShadow = "inset 0 0 0 2px var(--accent2)";
-        zone.appendChild(el("div", {text:"⬇", style:"font-size:1.2rem;text-align:center;color:var(--accent2);"}));
+        // The player's whole OFF column (top and bottom half) is the target.
+        const zones = role === "daniel" ? [offLeftTop, offLeftBottom] : [offRightTop, offRightBottom];
         const offSource = selected.type === "bar" ? "bar" : selected.idx;
         const offDie = selectableDestinations["off"];
         const bearOff = ()=>{ doMove(offSource, offDie, "off"); };
-        zone.addEventListener("click", bearOff);
+        zones.forEach((zone, i)=>{
+          zone.style.cursor = "pointer";
+          zone.style.boxShadow = "inset 0 0 0 2px var(--accent2)";
+          if (i === 1) zone.appendChild(el("div", {text:"⬇", style:"font-size:1.2rem;text-align:center;color:var(--accent2);"}));
+          zone.addEventListener("click", bearOff);
+        });
         bearOffAction = bearOff;
       }
     }
@@ -1474,7 +1476,9 @@
     if (!bearOffAction) return;
     const t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest(".board-outer, button, a, input, .settings-pop")) return;
+    // The board itself handles its own clicks (points, bar, OFF column, dice);
+    // everything else — including the board's wooden rim — bears off.
+    if (t.closest(".board, .board-dice-overlay, button, a, input, .settings-pop")) return;
     bearOffAction();
   });
 
