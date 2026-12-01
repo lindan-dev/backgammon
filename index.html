@@ -1080,7 +1080,7 @@
       }
     }
     let selectableSources = new Set();
-    if (canAct && !selected){
+    if (canAct){
       if (g.bar[role] > 0){
         selectableSources.add("bar");
       } else {
@@ -1140,8 +1140,9 @@
       for (let i=0;i<g.bar.daniel;i++) stack.appendChild(el("div", {class:"checker daniel"}));
       if (canAct && role==="daniel" && selectableSources.has("bar")){
         stack.style.cursor="pointer";
-        if (selected && selected.type === "bar") stack.classList.add("selected");
-        stack.addEventListener("click", ()=>{ selected = {type:"bar"}; render(); });
+        const barSel = !!(selected && selected.type === "bar");
+        if (barSel) stack.classList.add("selected");
+        stack.addEventListener("click", ()=>{ selected = barSel ? null : {type:"bar"}; render(); });
       }
       barCol.appendChild(stack);
     }
@@ -1151,8 +1152,9 @@
       for (let i=0;i<g.bar.lina;i++) stack.appendChild(el("div", {class:"checker lina"}));
       if (canAct && role==="lina" && selectableSources.has("bar")){
         stack.style.cursor="pointer";
-        if (selected && selected.type === "bar") stack.classList.add("selected");
-        stack.addEventListener("click", ()=>{ selected = {type:"bar"}; render(); });
+        const barSel = !!(selected && selected.type === "bar");
+        if (barSel) stack.classList.add("selected");
+        stack.addEventListener("click", ()=>{ selected = barSel ? null : {type:"bar"}; render(); });
       }
       barCol.appendChild(stack);
     }
@@ -1174,6 +1176,15 @@
         zone.addEventListener("click", bearOff);
         bearOffAction = bearOff;
       }
+    }
+
+    // clicking empty board surface (gaps, bar background) also deselects
+    if (canAct && selected){
+      board.addEventListener("click", (e)=>{
+        const t = e.target;
+        if (!t || !t.closest || t.closest(".point, .bar-stack, .off-col, button")) return;
+        selected = null; render();
+      });
     }
 
     return board;
@@ -1209,6 +1220,13 @@
           const die = selectableDestinations[p];
           doMove(selected.type==="bar" ? "bar" : selected.idx, die, p);
         });
+      } else if (selectableSources.has(p)){
+        // another of my own movable points: switch the selection to it
+        div.style.cursor = "pointer";
+        div.addEventListener("click", ()=>{ selected = {type:"point", idx:p}; render(); });
+      } else {
+        // anything else: deselect
+        div.addEventListener("click", ()=>{ selected = null; render(); });
       }
     }
     return div;
