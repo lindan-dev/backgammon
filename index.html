@@ -161,6 +161,12 @@
     text-align:center; font-size:0.85rem; color: var(--muted); margin-top:8px;
   }
   .vs{ font-weight:700; color:var(--muted); font-size:1.1rem; }
+  .hist-total{ text-align:center; font-weight:700; margin: 4px 0 12px; }
+  .hist-row{ border-top:1px solid var(--wood-light); padding:10px 0; display:flex; flex-direction:column; gap:2px; }
+  .hist-row .h-week{ font-size:0.75rem; color:var(--muted); }
+  .hist-row .h-chal{ font-weight:600; }
+  .hist-row .h-score{ font-size:0.95rem; }
+  .hist-row.now{ background: rgba(255,255,255,0.05); border-radius:8px; padding:10px; border-top:none; margin-bottom:6px; }
 
   /* Board */
   .board-scroll{
@@ -382,8 +388,40 @@
   // controlled by the Row Level Security policies on the table (see README).
   const SUPABASE_URL = "https://bznlyarotvlzntwedtxy.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6bmx5YXJvdHZsem50d2VkdHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk5MjU4NjEsImV4cCI6MjEwNTUwMTg2MX0.p9wEuykdIXWVRgZkQepVvKWhFSsxfB9skvjLTL4dzAg";
+  const TZ = "Europe/Stockholm";        // a week runs Monday 00:00 – Sunday 23:59 here
   const SUPABASE_TABLE = "bg_matches";
   const SUPABASE_ROW_ID = "current";
+
+  // ---- Weeks (Monday–Sunday, Stockholm time) ----
+  function stockholmYMD(d){
+    return new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit" }).format(d);
+  }
+  // "YYYY-MM-DD" of the Monday of the week containing d.
+  function weekStartOf(d){
+    const [y, m, da] = stockholmYMD(d).split("-").map(Number);
+    const t = Date.UTC(y, m - 1, da);
+    const back = (new Date(t).getUTCDay() + 6) % 7; // Mon=0 … Sun=6
+    return new Date(t - back * 86400000).toISOString().slice(0, 10);
+  }
+  function isoWeekNumber(mondayStr){
+    const [y, m, d] = mondayStr.split("-").map(Number);
+    const thursday = new Date(Date.UTC(y, m - 1, d + 3));
+    const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+    return Math.ceil(((thursday - yearStart) / 86400000 + 1) / 7);
+  }
+  function weekRangeLabel(mondayStr){
+    const [y, m, d] = mondayStr.split("-").map(Number);
+    const fmt = (dt) => dt.toLocaleDateString("en-GB", { day:"numeric", month:"short", timeZone:"UTC" });
+    return fmt(new Date(Date.UTC(y, m - 1, d))) + " – " + fmt(new Date(Date.UTC(y, m - 1, d + 6)));
+  }
+  // The week's winner is whoever has won most games when the week ends (null = tied).
+  function leaderOf(sc){
+    return sc.daniel > sc.lina ? "daniel" : (sc.lina > sc.daniel ? "lina" : null);
+  }
+  function historyEntry(s, weekStart){
+    const sc = { daniel: s.scores.daniel || 0, lina: s.scores.lina || 0 };
+    return { weekStart, challenge: (s.meta && s.meta.challenge) || "", scores: sc, winner: leaderOf(sc) };
+  }
 
   function deepMerge(target, patch){
     if (Array.isArray(patch) || patch === null || typeof patch !== "object") return patch;
@@ -493,7 +531,7 @@
 
   function defaultMatchState(){
     return {
-      meta: { challenge: "Sunday dinner", bestOf: 11 },
+      meta: { challenge: "", weekStart: weekStartOf(new Date()) },
       scores: { daniel: 0, lina: 0 },
       game: newGameState(),
       matchOver: false,
@@ -763,6 +801,7 @@
     document.body.classList.toggle("bearoff-ready", !!bearOffAction);
     maybeAutoSkipClosedOut();
     maybeResolveTie();
+    maybeRollover();
   }
 
   // If it's my turn, I have a checker on the bar, and the opponent's home
@@ -841,21 +880,15 @@
     card.appendChild(el("p", {class:"center", text:"Playing as " + PLAYERS[role] + ".", style:"color:var(--muted);"}));
 
     const challengeInput = el("input", {type:"text", id:"setup-challenge", value:"Sunday dinner"});
-    const bestOfInput = el("input", {type:"number", id:"setup-bestof", value:"11", min:"1", step:"2"});
 
     card.appendChild(el("label", {text:"This week's challenge / stakes"}));
     card.appendChild(challengeInput);
-    card.appendChild(el("label", {text:"Best of (games)"}));
-    card.appendChild(bestOfInput);
 
     card.appendChild(el("div", {class:"controls-row"}, [
       el("button", {class:"btn", text:"Start match", onclick: async ()=>{
         const challenge = challengeInput.value.trim() || "This week's match";
-        let bestOf = parseInt(bestOfInput.value, 10);
-        if (!bestOf || bestOf < 1) bestOf = 11;
         const fresh = defaultMatchState();
         fresh.meta.challenge = challenge;
-        fresh.meta.bestOf = bestOf;
         try {
           await db.doc(DOC_PATH).set(fresh);
         } catch(e){ /* another client may have created it already; fine */ }
@@ -866,14 +899,13 @@
 
   function renderGame(){
     const g = state.game;
-    const bestOf = state.meta.bestOf;
-    const winTarget = Math.ceil(bestOf / 2);
 
     // Header
     const headerButtons = [];
     if (!state.matchOver && !g.gameOver){
       headerButtons.push(el("button", {class:"pill", text:"🏳️ Forfeit", onclick: forfeitGame}));
     }
+    headerButtons.push(el("button", {class:"pill", text:"📜", title:"History", "aria-label":"History", onclick: openHistory}));
     headerButtons.push(el("button", {class:"pill", text:"⚙️ Settings", onclick: openSettings}));
     const header = el("header", {}, [
       el("h1", {text:"🎲 Backgammon"}),
@@ -888,24 +920,23 @@
         el("div", {class:"score-name daniel", text:"● Daniel"}),
         el("div", {class:"score-num", text:String(state.scores.daniel)})
       ]),
-      el("div", {class:"vs", text: state.matchOver ? "🏆" : (bestOf + "-game")}),
+      el("div", {class:"vs", text: state.matchOver ? "🏆" : "vs"}),
       el("div", {class:"score-side" + (g.turn==="lina" && !state.matchOver ? " turn" : "")}, [
         el("div", {class:"score-name lina", text:"○ Lina"}),
         el("div", {class:"score-num", text:String(state.scores.lina)})
       ]),
     ]);
     scoreCard.appendChild(sb);
-    scoreCard.appendChild(el("div", {class:"challenge-line", text: "\"" + state.meta.challenge + "\" · best of " + bestOf + " · first to " + winTarget}));
+    const wk = state.meta.weekStart;
+    const chalText = state.meta.challenge ? "\"" + state.meta.challenge + "\"" : "No challenge set yet (see Settings)";
+    scoreCard.appendChild(el("div", {class:"challenge-line", text: (wk ? "Week " + isoWeekNumber(wk) + " · " : "") + chalText + (wk ? " · ends Sunday" : "")}));
 
     if (state.matchOver){
       const banner = el("div", {class:"winner-banner"}, [
         el("h2", {text: PLAYERS[state.matchWinner] + " wins the match! 🎉"}),
-        el("p", {text: "\"" + state.meta.challenge + "\" is settled.", style:"margin:0;color:var(--muted);"})
+        el("p", {text: (state.meta.challenge ? "\"" + state.meta.challenge + "\" is settled. " : "") + "A new match starts on Monday.", style:"margin:0;color:var(--muted);"})
       ]);
       app.appendChild(banner);
-      app.appendChild(el("div", {class:"controls-row"}, [
-        el("button", {class:"btn", text:"Start a new match", onclick: openSettings})
-      ]));
       app.appendChild(scoreCard);
       renderFooter();
       return;
@@ -1347,11 +1378,6 @@
       const newScores = Object.assign({}, s.scores);
       newScores[winner] = (newScores[winner]||0) + 1;
       patch.scores = newScores;
-      const target = Math.ceil(s.meta.bestOf / 2);
-      if (newScores[winner] >= target){
-        patch.matchOver = true;
-        patch.matchWinner = winner;
-      }
     }
     try {
       await db.doc(DOC_PATH).update(patch);
@@ -1377,19 +1403,14 @@
     card.appendChild(el("h2", {text:"Match settings", style:"margin-top:0;"}));
 
     const challengeInput = el("input", {type:"text", value: state.meta.challenge});
-    const bestOfInput = el("input", {type:"number", value: String(state.meta.bestOf), min:"1", step:"2"});
 
     card.appendChild(el("label", {text:"This week's challenge / stakes"}));
     card.appendChild(challengeInput);
-    card.appendChild(el("label", {text:"Best of (games)"}));
-    card.appendChild(bestOfInput);
 
     card.appendChild(el("div", {class:"controls-row"}, [
       el("button", {class:"btn secondary", text:"Save", onclick: async ()=>{
-        let bestOf = parseInt(bestOfInput.value,10);
-        if (!bestOf || bestOf < 1) bestOf = state.meta.bestOf;
         try {
-          await db.doc(DOC_PATH).update({ "meta": { challenge: challengeInput.value.trim() || state.meta.challenge, bestOf } });
+          await db.doc(DOC_PATH).update({ "meta": { challenge: challengeInput.value.trim() } });
         } catch(e){}
         overlay.remove();
       }})
@@ -1408,20 +1429,104 @@
     }
 
     card.appendChild(el("hr", {style:"margin:16px 0;border-color:var(--wood-light);opacity:.4;"}));
-    card.appendChild(el("p", {text:"Starting a new match resets the score to 0–0 and lets you set a new challenge.", style:"font-size:0.8rem;color:var(--muted);"}));
+    card.appendChild(el("p", {text:"A new match starts automatically every Monday and runs until Sunday night; whoever has won most games wins the week, and the result is saved in History. This resets only the current week's score to 0–0 (not saved to History).", style:"font-size:0.8rem;color:var(--muted);"}));
     card.appendChild(el("div", {class:"controls-row"}, [
-      el("button", {class:"btn", text:"Start new match", onclick: async ()=>{
-        if (!confirm("Reset the score and start a brand new match?")) return;
+      el("button", {class:"btn", text:"Reset this week's match", onclick: async ()=>{
+        if (!confirm("Reset this week's score to 0–0? It will not be saved to History.")) return;
         const fresh = defaultMatchState();
-        fresh.meta.challenge = challengeInput.value.trim() || "This week's match";
-        fresh.meta.bestOf = parseInt(bestOfInput.value,10) || 11;
-        try { await db.doc(DOC_PATH).set(fresh); } catch(e){}
+        try {
+          await db.doc(DOC_PATH).update({
+            meta: { challenge: challengeInput.value.trim(), weekStart: fresh.meta.weekStart },
+            scores: fresh.scores, game: fresh.game, matchOver: false, matchWinner: null, updatedAt: Date.now()
+          });
+        } catch(e){}
         overlay.remove();
       }})
     ]));
 
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+  }
+
+  // ---------- History ----------
+
+  function openHistory(){
+    const overlay = el("div", {class:"settings-pop", onclick:(e)=>{ if(e.target===overlay) overlay.remove(); }});
+    const card = el("div", {class:"settings-card"});
+    card.appendChild(el("h2", {text:"History", style:"margin-top:0;"}));
+
+    const hist = state.history || {};
+    const entries = Object.keys(hist).sort().reverse().map(k => hist[k]);
+
+    const won = { daniel: 0, lina: 0 };
+    entries.forEach(e => { if (e.winner) won[e.winner]++; });
+    card.appendChild(el("div", {class:"hist-total", text: entries.length
+      ? "Weeks won — Daniel " + won.daniel + " · Lina " + won.lina
+      : "No finished weeks yet — last week's result shows up here every Monday."}));
+
+    // current week, live
+    const cur = state.meta.weekStart;
+    const sc = state.scores;
+    card.appendChild(el("div", {class:"hist-row now"}, [
+      el("div", {class:"h-week", text:"This week" + (cur ? " · Week " + isoWeekNumber(cur) + " · " + weekRangeLabel(cur) : "")}),
+      el("div", {class:"h-chal", text: state.meta.challenge || "—"}),
+      el("div", {class:"h-score", text:"Daniel " + sc.daniel + " – " + sc.lina + " Lina" + (leaderOf(sc) ? " · " + PLAYERS[leaderOf(sc)] + " leads" : " · tied")})
+    ]));
+
+    entries.forEach(e => {
+      const verdict = e.winner ? "🏆 " + PLAYERS[e.winner] : "tied";
+      card.appendChild(el("div", {class:"hist-row"}, [
+        el("div", {class:"h-week", text:"Week " + isoWeekNumber(e.weekStart) + " · " + weekRangeLabel(e.weekStart)}),
+        el("div", {class:"h-chal", text: e.challenge || "—"}),
+        el("div", {class:"h-score", text:"Daniel " + e.scores.daniel + " – " + e.scores.lina + " Lina · " + verdict})
+      ]));
+    });
+
+    card.appendChild(el("div", {class:"controls-row"}, [
+      el("button", {class:"btn secondary", text:"Close", onclick: ()=> overlay.remove()})
+    ]));
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  // ---------- Weekly rollover ----------
+  // A match lives Monday–Sunday (Stockholm time), no game limit. The first client to notice
+  // that the stored week is over archives the result into state.history
+  // (keyed by the week's Monday, so doing it twice is harmless) and resets
+  // the score for the new week.
+  let rolloverInFlight = false;
+  async function maybeRollover(){
+    if (rolloverInFlight || !db || !state || !state.meta) return;
+    const now = weekStartOf(new Date());
+    if (state.meta.weekStart === now && !state.matchOver) return;
+    rolloverInFlight = true;
+    try {
+      const snap = await db.doc(DOC_PATH).get();   // re-check against the latest stored state
+      if (!snap.exists) return;
+      const s = snap.data();
+      const cur = (s.meta && s.meta.weekStart) || weekStartOf(new Date(s.updatedAt || Date.now()));
+      if (cur > now) return;                        // this device's clock is behind; don't touch
+      if (cur === now){
+        if (!(s.meta && s.meta.weekStart) || s.matchOver){
+          // match from before weekly matches: carries over into this week and keeps running until Sunday
+          await db.doc(DOC_PATH).update({ meta: { weekStart: now }, matchOver: false, matchWinner: null });
+        }
+        return;
+      }
+      const patch = {
+        meta: { challenge: "", weekStart: now },
+        scores: { daniel: 0, lina: 0 },
+        game: newGameState(),
+        matchOver: false,
+        matchWinner: null,
+        updatedAt: Date.now()
+      };
+      const played = ((s.scores && s.scores.daniel) || 0) + ((s.scores && s.scores.lina) || 0) > 0;
+      if (played) patch.history = { [cur]: historyEntry(s, cur) };
+      selected = null;
+      await db.doc(DOC_PATH).update(patch);
+    } catch(e){ /* try again on the next snapshot / tick */ }
+    finally { rolloverInFlight = false; }
   }
 
   // ---------- Boot ----------
@@ -1482,6 +1587,7 @@
     bearOffAction();
   });
 
+  setInterval(maybeRollover, 60000); // catches Monday 00:00 while the page is left open
   boot();
 })();
 </script>
