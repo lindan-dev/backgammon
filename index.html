@@ -352,6 +352,31 @@
     margin-bottom: 12px;
   }
   .winner-banner h2{ margin:0 0 4px; font-size:1.2rem; }
+  .winner-banner .trophy{ font-size:3.4rem; line-height:1.1; }
+  .winner-banner.celebrate{ animation: bannerPop .7s cubic-bezier(.2,1.4,.4,1) both; }
+  .winner-banner.celebrate .trophy{ animation: trophyBounce 1.1s ease-in-out .5s 3; }
+  .winner-banner.big h2{ font-size:1.5rem; }
+  .winner-banner .tally{ margin:4px 0 0; font-weight:700; }
+  .winner-banner .tally b{ font-size:1.25rem; }
+  @keyframes bannerPop{ 0%{ transform:scale(.55); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+  @keyframes trophyBounce{ 0%,100%{ transform:translateY(0) rotate(0); } 30%{ transform:translateY(-16px) rotate(-9deg); } 60%{ transform:translateY(0) rotate(7deg); } }
+  /* The "next game" button fades in after the celebration has had its moment. */
+  .celebrate-delay{ animation: btnIn .5s ease 2.4s both; }
+  @keyframes btnIn{ from{ opacity:0; visibility:hidden; transform:translateY(8px); } to{ opacity:1; visibility:visible; transform:none; } }
+  .confetti-layer{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:60; }
+  .confetti-layer i{
+    position:absolute; top:-5vh; left:var(--x); width:var(--w); height:calc(var(--w) * 1.7);
+    background:var(--c); border-radius:2px;
+    animation: confettiFall var(--t) cubic-bezier(.2,.6,.45,1) var(--d) both;
+  }
+  @keyframes confettiFall{
+    0%{ transform:translate3d(0,0,0) rotate(0deg); opacity:1; }
+    85%{ opacity:1; }
+    100%{ transform:translate3d(var(--dx),108vh,0) rotate(var(--spin)); opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .winner-banner.celebrate, .winner-banner.celebrate .trophy, .celebrate-delay{ animation:none; }
+  }
 
   .footer-note{ text-align:center; font-size:0.72rem; color:var(--muted); margin-top: 18px; }
 
@@ -491,7 +516,7 @@
   // Tracks which dice we've already played the roll-in animation for, so a
   // fresh roll animates once but unrelated re-renders (e.g. selecting a
   // checker) don't replay it.
-  let animState = { normalKey: null, openingDaniel: null, openingLina: null };
+  let animState = { normalKey: null, openingDaniel: null, openingLina: null, celebrated: null };
   // Set by buildBoardEl when the selected checker can bear off: a click
   // anywhere outside the board then performs the bear-off, so you don't
   // have to aim for the narrow OFF strip. Reset on every render.
@@ -916,12 +941,12 @@
     // Scoreboard (built now, placed at the bottom of the page)
     const scoreCard = el("div", {class:"card"});
     const sb = el("div", {class:"scoreboard"}, [
-      el("div", {class:"score-side" + (g.turn==="daniel" && !state.matchOver ? " turn" : "")}, [
+      el("div", {class:"score-side" + (g.turn==="daniel" && !state.matchOver && !g.gameOver ? " turn" : "")}, [
         el("div", {class:"score-name daniel", text:"● Daniel"}),
         el("div", {class:"score-num", text:String(state.scores.daniel)})
       ]),
       el("div", {class:"vs", text: state.matchOver ? "🏆" : "vs"}),
-      el("div", {class:"score-side" + (g.turn==="lina" && !state.matchOver ? " turn" : "")}, [
+      el("div", {class:"score-side" + (g.turn==="lina" && !state.matchOver && !g.gameOver ? " turn" : "")}, [
         el("div", {class:"score-name lina", text:"○ Lina"}),
         el("div", {class:"score-num", text:String(state.scores.lina)})
       ]),
@@ -943,13 +968,23 @@
     }
 
     if (g.gameOver){
-      const banner = el("div", {class:"winner-banner"}, [
-        el("h2", {text: PLAYERS[g.gameWinner] + " wins this game!"}),
-        el("p", {text: "Score is now Daniel " + state.scores.daniel + " – " + state.scores.lina + " Lina.", style:"margin:0;color:var(--muted);"})
+      // Celebrate once per finished game; later re-renders show the banner statically.
+      const key = state.scores.daniel + "-" + state.scores.lina + "-" + g.gameWinner;
+      const fresh = animState.celebrated !== key;
+      animState.celebrated = key;
+      const iWon = g.gameWinner === role;
+      const sc = state.scores;
+      const lead = sc.daniel === sc.lina ? "All square this week" : PLAYERS[sc.daniel > sc.lina ? "daniel" : "lina"] + " leads the week";
+      const banner = el("div", {class:"winner-banner big" + (fresh ? " celebrate" : "")}, [
+        el("div", {class:"trophy", text: iWon ? "🏆" : "👏"}),
+        el("h2", {text: iWon ? "You win this game! 🎉" : PLAYERS[g.gameWinner] + " wins this game!"}),
+        el("p", {class:"tally", text: "Daniel " + sc.daniel + " – " + sc.lina + " Lina"}),
+        el("p", {text: lead, style:"margin:2px 0 0;color:var(--muted);"})
       ]);
       app.appendChild(banner);
+      if (fresh && iWon) launchConfetti();
       app.appendChild(el("div", {class:"controls-row"}, [
-        el("button", {class:"btn", text:"Start next game", onclick: startNextGame})
+        el("button", {class:"btn" + (fresh ? " celebrate-delay" : ""), text:"Start next game", onclick: startNextGame})
       ]));
       app.appendChild(scoreCard);
       renderFooter();
@@ -1263,6 +1298,27 @@
       }
     }
     return div;
+  }
+
+  // Confetti shower for the winner of a game. Lives on <body> so the
+  // re-render that wipes #app doesn't cut it short; removes itself.
+  function launchConfetti(){
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const layer = el("div", {class:"confetti-layer"});
+    const colors = ["#ffd54a", "#ff6b6b", "#4dd0e1", "#9ccc65", "#ba68c8", "#ffffff", "#ffb74d"];
+    for (let i = 0; i < 120; i++){
+      const c = document.createElement("i");
+      c.style.setProperty("--x", (Math.random() * 100).toFixed(1) + "vw");
+      c.style.setProperty("--w", (6 + Math.random() * 6).toFixed(1) + "px");
+      c.style.setProperty("--c", colors[i % colors.length]);
+      c.style.setProperty("--t", (2.6 + Math.random() * 2).toFixed(2) + "s");
+      c.style.setProperty("--d", (Math.random() * 1.2).toFixed(2) + "s");
+      c.style.setProperty("--dx", ((Math.random() - 0.5) * 30).toFixed(1) + "vw");
+      c.style.setProperty("--spin", Math.round((Math.random() - 0.5) * 1440) + "deg");
+      layer.appendChild(c);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 5500);
   }
 
   function renderFooter(){
