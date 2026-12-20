@@ -5,6 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Backgammon — Daniel &amp; Lina</title>
+<script>
+  try { document.documentElement.setAttribute("data-theme", localStorage.getItem("bg_theme_v1") === "classic" ? "classic" : "sweater"); }
+  catch(e){ document.documentElement.setAttribute("data-theme", "sweater"); }
+</script>
 <style>
   :root{
     --bg:#ffffff;
@@ -388,9 +392,95 @@
   .settings-card{
     background: var(--panel); border-radius:16px; padding:20px;
     max-width: 380px; width:100%;
+    max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     box-shadow: 0 8px 30px rgba(0,0,0,0.5);
   }
   ::selection{ background: var(--accent); color:#fff; }
+
+  /* ===== Theme: Sweater — colours from Lina's Christmas sweater: snow white, ice blue, Christmas red,
+     navy, green, pink and lilac. Default; the black & white look stays available as "Classic" (Settings). ===== */
+  :root[data-theme="sweater"]{
+    --bg:#f4f8fa;             /* snow */
+    --panel:#ffffff;
+    --wood-dark:#1e2a78;      /* navy: board rim and bar */
+    --wood-light:#cfe9ef;     /* pale ice */
+    --point-a:#8fd3e0;        /* ice blue */
+    --point-b:#d2232b;        /* christmas red */
+    --line:#1e2a78;
+    --text:#172060;
+    --muted:#5b6a9a;
+    --accent:#d2232b;
+    --accent2:#3e9b5b;        /* green */
+    --pink:#f2b6d6;
+    --daniel:#1e2a78;
+    --lina:#d2232b;
+    --daniel-checker:#1e2a78;
+    --lina-checker:#ffffff;
+    --shadow: rgba(30,42,120,0.16);
+  }
+  html[data-theme="sweater"] body{ background: var(--bg); }
+  /* a knitted border band along the top, like the pattern on the sweater */
+  html[data-theme="sweater"] .wrap::before{
+    content:""; display:block; height:10px; margin:-10px -8px 10px; border-radius:0 0 10px 10px;
+    background: repeating-linear-gradient(90deg,
+      #d2232b 0 14px, #f4f8fa 14px 18px, #3e9b5b 18px 32px, #f4f8fa 32px 36px,
+      #e08dbe 36px 50px, #f4f8fa 50px 54px, #8fd3e0 54px 68px, #f4f8fa 68px 72px,
+      #b98ad9 72px 86px, #f4f8fa 86px 90px, #1e2a78 90px 104px, #f4f8fa 104px 108px);
+  }
+  html[data-theme="sweater"] h1{ font-weight:900; color: var(--wood-dark); letter-spacing:-0.01em; font-size:1.15rem; white-space:nowrap; }
+  html[data-theme="sweater"] h2{ font-weight:900; }
+  html[data-theme="sweater"] .header-actions{ gap:5px; }
+  html[data-theme="sweater"] .btn{
+    background: var(--accent); color:#fff; border-radius:999px; padding:12px 24px; font-weight:800; box-shadow:none;
+  }
+  html[data-theme="sweater"] .btn:active{ transform: scale(.97); }
+  html[data-theme="sweater"] .btn.secondary{ background:transparent; color: var(--wood-dark); border:2.5px solid var(--wood-dark); padding:9px 20px; }
+  html[data-theme="sweater"] .btn.small{ padding:8px 16px; font-size:0.85rem; }
+  html[data-theme="sweater"] .btn.secondary.small{ padding:5px 14px; }
+  html[data-theme="sweater"] .btn.ghost{ background:transparent; color:var(--muted); padding:6px 8px; }
+  html[data-theme="sweater"] .pill{
+    background: var(--wood-dark); color:#fff; border:none; font-weight:800; font-size:0.72rem; padding:6px 11px; white-space:nowrap;
+  }
+  html[data-theme="sweater"] .card,
+  html[data-theme="sweater"] .settings-card{
+    background:#fff; border:none; border-radius:26px; box-shadow: 0 2px 0 rgba(30,42,120,0.10), 0 8px 20px rgba(30,42,120,0.08);
+  }
+  html[data-theme="sweater"] .settings-pop{ background: rgba(23,32,96,0.55); }
+  html[data-theme="sweater"] label{ font-weight:800; }
+  html[data-theme="sweater"] input[type=text],
+  html[data-theme="sweater"] input[type=number]{ border:2.5px solid var(--wood-light); border-radius:14px; background:#fff; font-weight:700; color: var(--text); }
+  html[data-theme="sweater"] input:focus{ outline:none; border-color: var(--accent2); }
+  html[data-theme="sweater"] .score-num{ font-weight:900; font-size:2rem; }
+  html[data-theme="sweater"] .score-side{ border-radius:20px; }
+  html[data-theme="sweater"] .score-side.turn{ background: var(--pink); box-shadow:none; }
+  html[data-theme="sweater"] .vs{ color: var(--accent2); font-weight:900; }
+  html[data-theme="sweater"] .challenge-line{ color: var(--muted); font-weight:800; }
+  html[data-theme="sweater"] .board-outer{ background: var(--wood-dark); border-radius:30px; padding:12px; box-shadow:none; }
+  html[data-theme="sweater"] .board{ background: var(--wood-dark); border-radius:20px; gap:3px; }
+  html[data-theme="sweater"] .bar{ background: var(--wood-dark); }
+  html[data-theme="sweater"] .off-col{ background: var(--bg); border-radius:12px; }
+  html[data-theme="sweater"] .point .idx{ color: rgba(30,42,120,0.65); font-weight:800; }
+  html[data-theme="sweater"] .point.b .idx{ color: rgba(255,255,255,0.85); }
+  html[data-theme="sweater"] .bar-label{ color:#fff; opacity:.85; font-weight:800; }
+  html[data-theme="sweater"] .point.selectable::after{ border:3px dashed #fff; border-radius:12px; }
+  html[data-theme="sweater"] .point.selected::after{ border:3px solid #fff; border-radius:12px; background: rgba(255,255,255,0.3); }
+  html[data-theme="sweater"] .checker{ position:relative; z-index:1; width:22px; height:22px; border-width:2.5px; box-shadow:none; }
+  html[data-theme="sweater"] .checker.daniel{ border-color:#fff; }
+  html[data-theme="sweater"] .checker.lina{ border-color: var(--wood-dark); }
+  html[data-theme="sweater"] .board-dice-overlay{ background:#fff; border:3px solid var(--wood-dark); border-radius:22px; box-shadow:none; }
+  html[data-theme="sweater"] .die{ background:#fff; color: var(--wood-dark); border:3px solid var(--wood-dark); border-radius:12px; box-shadow:none; font-weight:900; }
+  html[data-theme="sweater"] .die.black{ background: var(--wood-dark); color:#fff; }
+  html[data-theme="sweater"] .status-line{ color: var(--text); font-weight:800; }
+  html[data-theme="sweater"] .status-line.attn{ color: var(--accent); }
+  html[data-theme="sweater"] .winner-banner{ background: var(--pink); border:none; border-radius:30px; color: var(--text); }
+  html[data-theme="sweater"] .winner-banner p{ color: var(--text) !important; }
+  html[data-theme="sweater"] .hist-row{ border-top-color: var(--wood-light); }
+  html[data-theme="sweater"] .hist-row.now{ background: var(--bg); }
+  html[data-theme="sweater"] .footer-note{ color: var(--muted); }
+  html[data-theme="sweater"] ::selection{ background: var(--accent2); color:#fff; }
+  html[data-theme="sweater"] body.bearoff-ready::before{ box-shadow: inset 0 0 0 5px var(--accent2); }
+  .theme-switch{ display:flex; gap:8px; margin: 2px 0 6px; }
 </style>
 </head>
 <body>
@@ -414,6 +504,12 @@
   const SUPABASE_URL = "https://bznlyarotvlzntwedtxy.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ6bmx5YXJvdHZsem50d2VkdHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk5MjU4NjEsImV4cCI6MjEwNTUwMTg2MX0.p9wEuykdIXWVRgZkQepVvKWhFSsxfB9skvjLTL4dzAg";
   const TZ = "Europe/Stockholm";        // a week runs Monday 00:00 – Sunday 23:59 here
+  const THEME_KEY = "bg_theme_v1";
+  function currentTheme(){ return document.documentElement.getAttribute("data-theme") === "classic" ? "classic" : "sweater"; }
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem(THEME_KEY, t); } catch(e){}
+  }
   const SUPABASE_TABLE = "bg_matches";
   const SUPABASE_ROW_ID = "current";
 
@@ -445,7 +541,10 @@
   }
   function historyEntry(s, weekStart){
     const sc = { daniel: s.scores.daniel || 0, lina: s.scores.lina || 0 };
-    return { weekStart, challenge: (s.meta && s.meta.challenge) || "", scores: sc, winner: leaderOf(sc) };
+    const e = { weekStart, challenge: (s.meta && s.meta.challenge) || "", scores: sc, winner: leaderOf(sc) };
+    if (s.diceStats) e.diceStats = s.diceStats;
+    if (s.games && s.games.length) e.games = s.games;
+    return e;
   }
 
   function deepMerge(target, patch){
@@ -533,6 +632,47 @@
     return board;
   }
 
+  // ---- Per-game statistics (used to tell luck from play) ----
+  // rolls/pips/doubles = what the dice gave you; hits = checkers you hit and
+  // swing = pips that cost the opponent; wasted = dice you couldn't play.
+  const EXPECTED_PIPS_PER_ROLL = 49 / 6;   // 8.17, counting doubles as four dice
+  function newStats(){
+    const z = () => ({ rolls: 0, pips: 0, doubles: 0, hits: 0, swing: 0, wasted: 0 });
+    return { daniel: z(), lina: z() };
+  }
+  function bump(g, player, key, n){
+    if (!g.stats) g.stats = newStats();
+    if (!g.stats[player]) g.stats[player] = newStats()[player];
+    g.stats[player][key] = (g.stats[player][key] || 0) + n;
+  }
+  function pipCount(g, player){
+    let pips = (g.bar[player] || 0) * 25;
+    for (let p = 1; p <= 24; p++){
+      const v = g.board[p];
+      if (player === "daniel" && v > 0) pips += v * p;
+      if (player === "lina" && v < 0) pips += (-v) * (25 - p);
+    }
+    return pips;
+  }
+  // Summary of a finished game: who won, how (single/gammon/backgammon/forfeit),
+  // how far the loser still had to go, and both players' stats.
+  function gameRecord(g){
+    const w = g.gameWinner, l = OPP[w];
+    let type = "single";
+    if (g.forfeit) type = "forfeit";
+    else if (g.off[l] === 0){
+      type = "gammon";
+      let inWinnersHome = false;
+      for (let p = 1; p <= 24; p++){
+        const v = g.board[p];
+        if (l === "lina" && v < 0 && p >= 1 && p <= 6) inWinnersHome = true;
+        if (l === "daniel" && v > 0 && p >= 19 && p <= 24) inWinnersHome = true;
+      }
+      if (g.bar[l] > 0 || inWinnersHome) type = "backgammon";
+    }
+    return { winner: w, type, loserPips: pipCount(g, l), stats: JSON.parse(JSON.stringify(g.stats || newStats())) };
+  }
+
   // Classic opening procedure: each player rolls their own single die
   // (interactively, one Roll button each); higher goes first and plays
   // both dice as their opening move. Tied rolls are cleared for a reroll.
@@ -550,6 +690,8 @@
       moveHistory: [],
       hasMoved: false,
       opening: { daniel: null, lina: null },
+      stats: newStats(),
+      forfeit: false,
       message: ""
     };
   }
@@ -715,6 +857,9 @@
         board[dest] = 0;
         g.bar[OPP[player]] += 1;
         record.hit = OPP[player];
+        record.swing = OPP[player] === "daniel" ? 25 - dest : dest;   // pips the victim loses
+        bump(g, player, "hits", 1);
+        bump(g, player, "swing", record.swing);
       }
       board[dest] += player === "daniel" ? 1 : -1;
     }
@@ -744,6 +889,8 @@
       if (hit){
         g.bar[hit] -= 1;
         board[dest] += hit === "daniel" ? 1 : -1;
+        bump(g, player, "hits", -1);
+        bump(g, player, "swing", -(record.swing || 0));
       }
     }
     if (source === "bar"){ g.bar[player] += 1; }
@@ -1305,7 +1452,9 @@
   function launchConfetti(){
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const layer = el("div", {class:"confetti-layer"});
-    const colors = ["#ffd54a", "#ff6b6b", "#4dd0e1", "#9ccc65", "#ba68c8", "#ffffff", "#ffb74d"];
+    const colors = currentTheme() === "sweater"
+      ? ["#d2232b", "#3e9b5b", "#e08dbe", "#8fd3e0", "#1e2a78", "#b98ad9", "#ffffff"]
+      : ["#ffd54a", "#ff6b6b", "#4dd0e1", "#9ccc65", "#ba68c8", "#ffffff", "#ffb74d"];
     for (let i = 0; i < 120; i++){
       const c = document.createElement("i");
       c.style.setProperty("--x", (Math.random() * 100).toFixed(1) + "vw");
@@ -1331,17 +1480,40 @@
 
   function cloneState(s){ return JSON.parse(JSON.stringify(s)); }
 
+  // Rolls from the latest stored state (never from a stale local copy), one
+  // roll at a time, so a double-tap can't roll twice. Every roll is tallied in
+  // diceStats so the week's dice can be checked in History.
+  let rollInFlight = false;
   async function rollDice(){
-    const s = cloneState(state);
-    const g = s.game;
-    if (g.turn !== role || g.diceRolled) return;
-    const d1 = 1 + Math.floor(Math.random()*6);
-    const d2 = 1 + Math.floor(Math.random()*6);
-    g.dice = d1 === d2 ? [d1,d1,d1,d1] : [d1,d2];
-    g.movesLeft = d1 === d2 ? [d1,d1,d1,d1] : [d1,d2];
-    g.diceRolled = true;
-    selected = null;
-    await saveGame(s, g);
+    if (rollInFlight) return;
+    rollInFlight = true;
+    try {
+      let base = state;
+      try {
+        const snap = await db.doc(DOC_PATH).get();
+        if (snap.exists) base = snap.data();
+      } catch(e){ /* fall back to local state */ }
+      const s = cloneState(base);
+      const g = s.game;
+      if (g.turn !== role || g.diceRolled) return;
+      const d1 = 1 + Math.floor(Math.random()*6);
+      const d2 = 1 + Math.floor(Math.random()*6);
+      g.dice = d1 === d2 ? [d1,d1,d1,d1] : [d1,d2];
+      g.movesLeft = d1 === d2 ? [d1,d1,d1,d1] : [d1,d2];
+      g.diceRolled = true;
+      selected = null;
+      const rolledPips = g.dice.reduce((a, b) => a + b, 0);
+      bump(g, role, "rolls", 1);
+      bump(g, role, "pips", rolledPips);
+      if (d1 === d2) bump(g, role, "doubles", 1);
+      const mine = (s.diceStats && s.diceStats[role]) || { rolls: 0, pips: 0, doubles: 0 };
+      const extra = { diceStats: { [role]: {
+        rolls: mine.rolls + 1,
+        pips: mine.pips + g.dice.reduce((a, b) => a + b, 0),
+        doubles: mine.doubles + (d1 === d2 ? 1 : 0)
+      } } };
+      await saveGame(s, g, extra);
+    } finally { rollInFlight = false; }
   }
 
   async function rollOpeningDie(){
@@ -1403,6 +1575,7 @@
     const s = cloneState(state);
     const g = s.game;
     if (g.turn !== role) return;
+    if (g.movesLeft && g.movesLeft.length) bump(g, g.turn, "wasted", g.movesLeft.reduce((a, b) => a + b, 0));
     g.turn = OPP[g.turn];
     g.dice = [];
     g.movesLeft = [];
@@ -1419,6 +1592,7 @@
     const g = s.game;
     g.gameOver = true;
     g.gameWinner = OPP[role];
+    g.forfeit = true;
     g.dice = [];
     g.movesLeft = [];
     g.diceRolled = false;
@@ -1427,13 +1601,14 @@
     await saveGame(s, g);
   }
 
-  async function saveGame(s, g){
-    const patch = { game: g, updatedAt: Date.now() };
+  async function saveGame(s, g, extra){
+    const patch = Object.assign({ game: g, updatedAt: Date.now() }, extra || {});
     if (g.gameOver){
       const winner = g.gameWinner;
       const newScores = Object.assign({}, s.scores);
       newScores[winner] = (newScores[winner]||0) + 1;
       patch.scores = newScores;
+      patch.games = (s.games || []).concat([gameRecord(g)]);   // one record per finished game, this week
     }
     try {
       await db.doc(DOC_PATH).update(patch);
@@ -1457,6 +1632,20 @@
     const overlay = el("div", {class:"settings-pop", onclick:(e)=>{ if(e.target===overlay) overlay.remove(); }});
     const card = el("div", {class:"settings-card"});
     card.appendChild(el("h2", {text:"Match settings", style:"margin-top:0;"}));
+
+    // Look & feel (per device)
+    card.appendChild(el("label", {text:"Look (this device)", style:"margin-top:0;"}));
+    const themeRow = el("div", {class:"theme-switch"});
+    const themeBtns = {};
+    [["sweater","🎄 Sweater"], ["classic","⚫ Classic"]].forEach(([t, label])=>{
+      const b = el("button", {class:"btn small" + (currentTheme() === t ? "" : " secondary"), text:label, onclick: ()=>{
+        applyTheme(t);
+        Object.keys(themeBtns).forEach(k => themeBtns[k].classList.toggle("secondary", k !== t));
+      }});
+      themeBtns[t] = b;
+      themeRow.appendChild(b);
+    });
+    card.appendChild(themeRow);
 
     const challengeInput = el("input", {type:"text", value: state.meta.challenge});
 
@@ -1529,6 +1718,63 @@
       el("div", {class:"h-score", text:"Daniel " + sc.daniel + " – " + sc.lina + " Lina" + (leaderOf(sc) ? " · " + PLAYERS[leaderOf(sc)] + " leads" : " · tied")})
     ]));
 
+    // ---- This week: luck vs play ----
+    // Luck = pips your dice gave you beyond what fair dice give on average (8.17 per roll).
+    // Play = what you did with them: games won with worse dice / lost with better dice,
+    // hits and the pips those hits cost the opponent.
+    const ds = state.diceStats || {};
+    const luck = {}, diceLine = {};
+    ["daniel", "lina"].forEach(r => {
+      const d = ds[r];
+      luck[r] = d && d.rolls ? d.pips - EXPECTED_PIPS_PER_ROLL * d.rolls : 0;
+      diceLine[r] = (!d || !d.rolls) ? PLAYERS[r] + ": no rolls yet"
+        : PLAYERS[r] + ": " + d.rolls + " rolls · avg " + (d.pips / d.rolls).toFixed(2) + " pips · " + d.doubles + " doubles (" + Math.round(100 * d.doubles / d.rolls) + "%)";
+    });
+    const signed = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(Math.round(n));
+    const games = state.games || [];
+    const W = { wins:{daniel:0,lina:0}, worse:{daniel:0,lina:0}, lostBetter:{daniel:0,lina:0}, hits:{daniel:0,lina:0}, swing:{daniel:0,lina:0}, gammons:{daniel:0,lina:0} };
+    const luckOf = (r, p) => r.stats[p].pips - EXPECTED_PIPS_PER_ROLL * r.stats[p].rolls;
+    games.forEach(r => {
+      const w = r.winner, l = OPP[w];
+      W.wins[w]++;
+      if (r.type === "gammon" || r.type === "backgammon") W.gammons[w]++;
+      const diff = luckOf(r, w) - luckOf(r, l);
+      if (diff < 0){ W.worse[w]++; W.lostBetter[l]++; }
+      ["daniel", "lina"].forEach(p => { W.hits[p] += r.stats[p].hits || 0; W.swing[p] += r.stats[p].swing || 0; });
+    });
+    const skill = { daniel: W.worse.daniel - W.lostBetter.daniel, lina: W.worse.lina - W.lostBetter.lina };
+
+    const block = el("div", {class:"hist-row now"}, [
+      el("div", {class:"h-week", text:"This week — luck vs play"}),
+      el("div", {class:"h-chal", text:"Luck (dice): Daniel " + signed(luck.daniel) + " pips · Lina " + signed(luck.lina) + " pips"}),
+      el("div", {class:"h-score", text: diceLine.daniel}),
+      el("div", {class:"h-score", text: diceLine.lina}),
+    ]);
+    if (games.length){
+      block.appendChild(el("div", {class:"h-chal", style:"margin-top:6px;", text:"Play (" + games.length + " finished game" + (games.length === 1 ? "" : "s") + ")"}));
+      block.appendChild(el("div", {class:"h-score", text:"Won with worse dice: Daniel " + W.worse.daniel + " · Lina " + W.worse.lina}));
+      block.appendChild(el("div", {class:"h-score", text:"Lost despite better dice: Daniel " + W.lostBetter.daniel + " · Lina " + W.lostBetter.lina}));
+      block.appendChild(el("div", {class:"h-score", text:"Hits: Daniel " + W.hits.daniel + " (cost Lina " + W.swing.daniel + " pips) · Lina " + W.hits.lina + " (cost Daniel " + W.swing.lina + " pips)"}));
+      if (W.gammons.daniel || W.gammons.lina) block.appendChild(el("div", {class:"h-score", text:"Gammons: Daniel " + W.gammons.daniel + " · Lina " + W.gammons.lina}));
+      const luckier = Math.abs(luck.daniel - luck.lina) < 3 ? null : (luck.daniel > luck.lina ? "daniel" : "lina");
+      const better = skill.daniel === skill.lina ? null : (skill.daniel > skill.lina ? "daniel" : "lina");
+      block.appendChild(el("div", {class:"h-chal", style:"margin-top:6px;", text:
+        "Luckiest: " + (luckier ? PLAYERS[luckier] : "even") + " · Best play: " + (better ? PLAYERS[better] : "too close to call") + (games.length < 5 ? " (small sample)" : "")}));
+    }
+    card.appendChild(block);
+
+    if (games.length){
+      const gl = el("div", {class:"hist-row"}, [ el("div", {class:"h-week", text:"This week's games"}) ]);
+      games.forEach((r, i) => {
+        const typeTxt = r.type === "single" ? "" : " (" + r.type + ")";
+        gl.appendChild(el("div", {class:"h-score", text:
+          "#" + (i + 1) + " " + PLAYERS[r.winner] + " won" + typeTxt +
+          " · luck D " + signed(luckOf(r, "daniel")) + " / L " + signed(luckOf(r, "lina")) +
+          " · hits " + (r.stats.daniel.hits || 0) + "–" + (r.stats.lina.hits || 0)}));
+      });
+      card.appendChild(gl);
+    }
+
     entries.forEach(e => {
       const verdict = e.winner ? "🏆 " + PLAYERS[e.winner] : "tied";
       card.appendChild(el("div", {class:"hist-row"}, [
@@ -1572,6 +1818,8 @@
       const patch = {
         meta: { challenge: "", weekStart: now },
         scores: { daniel: 0, lina: 0 },
+        diceStats: { daniel: { rolls: 0, pips: 0, doubles: 0 }, lina: { rolls: 0, pips: 0, doubles: 0 } },
+        games: [],
         game: newGameState(),
         matchOver: false,
         matchWinner: null,
